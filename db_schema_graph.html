@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ Đồ Schema Cơ Sở Dữ Liệu | E-COM Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0d19;
+            --canvas-bg: #07080f;
+            --grid-color: rgba(255, 255, 255, 0.03);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.15);
+            --secondary: #3b82f6;
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.15);
+            --card-bg: rgba(20, 22, 39, 0.7);
+            --card-header-users: linear-gradient(135deg, #8b5cf6, #3b82f6);
+            --card-header-accounts: linear-gradient(135deg, #ec4899, #8b5cf6);
+            --card-header-deposits: linear-gradient(135deg, #f59e0b, #e11d48);
+            --glow-color: rgba(139, 92, 246, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Header */
+        header {
+            height: 70px;
+            background: rgba(11, 13, 25, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .logo-icon svg {
+            width: 22px;
+            height: 22px;
+            fill: white;
+        }
+
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge-active {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--accent);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: transparent;
+        }
+        .btn-primary:hover {
+            background: #7c3aed;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Main Layout */
+        .workspace {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 70px);
+            position: relative;
+        }
+
+        /* Interactive Canvas */
+        .canvas-container {
+            flex: 1;
+            background-color: var(--canvas-bg);
+            background-image: 
+                radial-gradient(var(--grid-color) 1.5px, transparent 1.5px),
+                radial-gradient(var(--grid-color) 1.5px, transparent 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        .canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Relationship SVG Lines */
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .rel-line {
+            fill: none;
+            stroke-width: 2.5;
+            transition: stroke 0.3s ease, stroke-width 0.3s ease;
+        }
+
+        .rel-line-bg {
+            fill: none;
+            stroke: transparent;
+            stroke-width: 15;
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+
+        .rel-line.active {
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px var(--glow-color));
+            stroke-dasharray: 6;
+            animation: dash 1s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -12;
+            }
+        }
+
+        /* Table Card Styles */
+        .table-card {
+            position: absolute;
+            width: 290px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            z-index: 2;
+            overflow: hidden;
+            user-select: none;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .table-card:hover {
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 92, 246, 0.1);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .table-card.selected {
+            border-color: var(--primary);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 25px rgba(139, 92, 246, 0.25);
+        }
+
+        .card-header {
+            padding: 14px 18px;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        .card-header-users { background: var(--card-header-users); }
+        .card-header-accounts { background: var(--card-header-accounts); }
+        .card-header-deposits { background: var(--card-header-deposits); }
+
+        .card-desc {
+            padding: 8px 18px;
+            font-size: 11px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.15);
+            line-height: 1.4;
+        }
+
+        .columns-list {
+            list-style: none;
+            padding: 6px 0;
+        }
+
+        .column-item {
+            padding: 8px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .column-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .column-item.highlighted {
+            background: rgba(139, 92, 246, 0.1);
+            color: #ffffff;
+        }
+
+        .col-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .col-key-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+        }
+
+        .col-key-icon svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .col-pk svg { fill: #f59e0b; }
+        .col-fk svg { fill: #3b82f6; }
+
+        .col-type {
+            font-size: 10px;
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-muted);
+        }
+
+        /* Sidebar Info Panel */
+        .sidebar {
+            width: 380px;
+            background: rgba(15, 17, 28, 0.95);
+            backdrop-filter: blur(16px);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-header p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .panel-section {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-section h3 {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .details-empty {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-style: italic;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        /* Table Meta details in sidebar */
+        .table-meta-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-meta-desc {
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .col-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+        }
+
+        .col-detail-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .col-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .col-detail-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #ffffff;
+        }
+
+        .col-detail-desc {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* SQL Query Code Blocks */
+        .code-container {
+            position: relative;
+            background: #020306;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        pre {
+            padding: 14px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12.5px;
+            color: #a78bfa;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            margin: 0;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+        }
+
+        /* Quick Info Tooltip */
+        .tooltip {
+            position: absolute;
+            background: #1e1b4b;
+            border: 1px solid #4338ca;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            z-index: 100;
+            pointer-events: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+            </div>
+            <span class="logo-text">E-COM Web Database Schema</span>
+            <span class="badge badge-active">SQLite Active (node:sqlite)</span>
+        </div>
+        <div class="controls">
+            <button class="btn" id="resetBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M16 3h5v5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 21H3v-5"></path></svg>
+                Đặt lại sơ đồ
+            </button>
+            <button class="btn btn-primary" id="toggleLines">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Hiện/Ẩn Quan Hệ
+            </button>
+        </div>
+    </header>
+
+    <!-- Workspace Container -->
+    <div class="workspace">
+        
+        <!-- Interactive Canvas -->
+        <div class="canvas-container" id="canvas">
+            <!-- SVG overlay for relationships -->
+            <svg class="svg-overlay" id="svg-overlay">
+                <defs>
+                    <!-- Marker for arrows -->
+                    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6" />
+                    </marker>
+                    <marker id="arrow-selected" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#c084fc" />
+                    </marker>
+                </defs>
+                <!-- Bezier Paths will be drawn here dynamically by JS -->
+            </svg>
+
+            <!-- Table Card: Users -->
+            <div class="table-card" id="card-users" style="top: 100px; left: 80px;">
+                <div class="card-header card-header-users">
+                    <span>users</span>
+                    <span style="font-size: 10px; opacity: 0.8;">Table</span>
+                </div>
+                <div class="card-desc">Lưu trữ tài khoản người dùng, vai trò, số dư ví và phương thức đăng nhập.</div>
+                <ul class="columns-list" id="list-users">
+                    <!-- JS populated -->
+                </ul>
+            </div>
+
+            <!-- Table Card: Accounts -->
+            <div class="table-card" id="card-accounts" style="top: 60px; left: 520px;">
+                <div class="card-header card-header-accounts">
+                    <span>accounts</span>
+                    <span style="font-size: 10px; opacity: 0.8;">Table</span>
+                </div>
+                <div class="card-desc">Lưu trữ các tài khoản game được đăng bán và trạng thái giao dịch.</div>
+                <ul class="columns-list" id="list-accounts">
+                    <!-- JS populated -->
+                </ul>
+            </div>
+
+            <!-- Table Card: Deposit Requests -->
+            <div class="table-card" id="card-deposit_requests" style="top: 400px; left: 450px;">
+                <div class="card-header card-header-deposits">
+                    <span>deposit_requests</span>
+                    <span style="font-size: 10px; opacity: 0.8;">Table</span>
+                </div>
+                <div class="card-desc">Lưu trữ các yêu cầu nạp tiền, nạp thẻ cào và trạng thái phê duyệt.</div>
+                <ul class="columns-list" id="list-deposit_requests">
+                    <!-- JS populated -->
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- Sidebar Info Panel -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    Thông Tin Schema
+                </h2>
+                <p>Nhấn vào bảng hoặc các cột để xem định nghĩa, ràng buộc và mã truy vấn SQL mẫu.</p>
+            </div>
+
+            <!-- Target Detail Area -->
+            <div id="details-panel" class="panel-section" style="flex: 1;">
+                <div class="details-empty" id="details-placeholder">
+                    Chưa chọn bảng hoặc cột nào
+                </div>
+                <div id="details-content" style="display: none;">
+                    <div class="table-meta-title" id="meta-name">users</div>
+                    <div class="table-meta-desc" id="meta-desc">Mô tả</div>
+                    
+                    <div id="schema-columns-section">
+                        <h3>Cấu Trúc Các Cột</h3>
+                        <div id="columns-details-list">
+                            <!-- JS populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SQL Query Area -->
+            <div class="panel-section" style="border-top: 1px solid var(--border-color); background: rgba(0,0,0,0.15)">
+                <h3>Cú Pháp Tạo Bảng (DDL)</h3>
+                <div class="code-container">
+                    <button class="copy-btn" id="copyDdlBtn">Sao Chép</button>
+                    <pre><code id="ddl-code">-- Chọn một bảng để xem SQL DDL</code></pre>
+                </div>
+
+                <h3 style="margin-top: 18px;">Truy Vấn Mẫu (SQL)</h3>
+                <div class="code-container">
+                    <button class="copy-btn" id="copySqlBtn">Sao Chép</button>
+                    <pre><code id="sql-code">-- Chọn một bảng để xem SQL Select</code></pre>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Database Metadata
+        const schema = {
+            users: {
+                name: "users",
+                description: "Quản lý dữ liệu người dùng, mật khẩu đã hash, số dư ví (Lúa), mã PIN bảo mật, trạng thái xác thực 2 lớp (2FA) và thông tin tích hợp mạng xã hội (OAuth).",
+                ddl: `CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT UNIQUE,
+  password TEXT,
+  pin TEXT,
+  balance INTEGER DEFAULT 0,
+  role TEXT DEFAULT 'user',
+  oauthId TEXT UNIQUE,
+  email TEXT,
+  avatar TEXT,
+  provider TEXT,
+  twoFactorEnabled INTEGER DEFAULT 0
+);`,
+                sampleSql: `SELECT id, username, balance, role \nFROM users \nWHERE role = 'user' \nORDER BY balance DESC;`,
+                columns: [
+                    { name: "id", type: "TEXT", isPk: true, isFk: false, desc: "Khóa chính, định dạng usr_timestamp" },
+                    { name: "username", type: "TEXT", isPk: false, isFk: false, isUnique: true, desc: "Tên đăng nhập, duy nhất" },
+                    { name: "password", type: "TEXT", isPk: false, isFk: false, desc: "Mật khẩu mã hóa bằng bcryptjs" },
+                    { name: "pin", type: "TEXT", isPk: false, isFk: false, desc: "Mã PIN 4 số giao dịch và tiết lộ mật khẩu acc đã mua" },
+                    { name: "balance", type: "INTEGER", isPk: false, isFk: false, def: "0", desc: "Số dư tài khoản ví (đơn vị: Lúa)" },
+                    { name: "role", type: "TEXT", isPk: false, isFk: false, def: "'user'", desc: "Vai trò: 'user' hoặc 'admin'" },
+                    { name: "oauthId", type: "TEXT", isPk: false, isFk: false, isUnique: true, desc: "ID xác thực từ mạng xã hội (Google, Discord...)" },
+                    { name: "email", type: "TEXT", isPk: false, isFk: false, desc: "Địa chỉ email của người dùng" },
+                    { name: "avatar", type: "TEXT", isPk: false, isFk: false, desc: "Đường dẫn ảnh đại diện" },
+                    { name: "provider", type: "TEXT", isPk: false, isFk: false, desc: "Nhà cung cấp đăng nhập (local, google...)" },
+                    { name: "twoFactorEnabled", type: "INTEGER", isPk: false, isFk: false, def: "0", desc: "Bảo mật hai lớp (0: tắt, 1: bật)" }
+                ]
+            },
+            accounts: {
+                name: "accounts",
+                description: "Danh sách các tài khoản game (Liên Quân, Free Fire, Valorant...) đang được đăng bán, trạng thái đã bán, kèm thông tin bảo mật và hình ảnh chụp skins.",
+                ddl: `CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  code TEXT,
+  title TEXT,
+  price INTEGER,
+  username TEXT,
+  password TEXT,
+  rank TEXT,
+  skins INTEGER,
+  sold INTEGER DEFAULT 0,
+  ownerId TEXT,
+  images TEXT,
+  createdAt INTEGER
+);`,
+                sampleSql: `SELECT a.code, a.title, a.price, u.username AS buyer \nFROM accounts a \nLEFT JOIN users u ON a.ownerId = u.id \nWHERE a.sold = 1;`,
+                columns: [
+                    { name: "id", type: "TEXT", isPk: true, isFk: false, desc: "Khóa chính tự sinh dạng acc_random" },
+                    { name: "code", type: "TEXT", isPk: false, isFk: false, desc: "Mã tài khoản hiển thị cho khách hàng tra cứu" },
+                    { name: "title", type: "TEXT", isPk: false, isFk: false, desc: "Tiêu đề tin đăng bán tài khoản" },
+                    { name: "price", type: "INTEGER", isPk: false, isFk: false, desc: "Giá bán tài khoản (đơn vị: Lúa/VND)" },
+                    { name: "username", type: "TEXT", isPk: false, isFk: false, desc: "Tên đăng nhập của tài khoản game đăng bán" },
+                    { name: "password", type: "TEXT", isPk: false, isFk: false, desc: "Mật khẩu của tài khoản game đăng bán" },
+                    { name: "rank", type: "TEXT", isPk: false, isFk: false, desc: "Xếp hạng hiện tại của acc game (Thách đấu, Cao thủ...)" },
+                    { name: "skins", type: "INTEGER", isPk: false, isFk: false, desc: "Số lượng trang phục/skins sở hữu trong game" },
+                    { name: "sold", type: "INTEGER", isPk: false, isFk: false, def: "0", desc: "Trạng thái: 0 là còn bán, 1 là đã bán" },
+                    { name: "ownerId", type: "TEXT", isPk: false, isFk: true, refTable: "users", refCol: "id", desc: "Liên kết tới users.id để chỉ định người đã mua" },
+                    { name: "images", type: "TEXT", isPk: false, isFk: false, desc: "Chuỗi JSON chứa danh sách tên tệp ảnh chụp của acc" },
+                    { name: "createdAt", type: "INTEGER", isPk: false, isFk: false, desc: "Thời gian đăng bán (timestamp)" }
+                ]
+            },
+            deposit_requests: {
+                name: "deposit_requests",
+                description: "Nhật ký yêu cầu nạp tiền thủ công qua ngân hàng hoặc nạp thẻ cào tự động, lưu trữ số tiền nạp, mã số thẻ và trạng thái duyệt của Admin.",
+                ddl: `CREATE TABLE IF NOT EXISTS deposit_requests (
+  id TEXT PRIMARY KEY,
+  userId TEXT,
+  username TEXT,
+  amount INTEGER,
+  status TEXT DEFAULT 'pending',
+  createdAt INTEGER
+);`,
+                sampleSql: `SELECT status, COUNT(*) as qty, SUM(amount) as total \nFROM deposit_requests \nGROUP BY status;`,
+                columns: [
+                    { name: "id", type: "TEXT", isPk: true, isFk: false, desc: "Khóa chính tự sinh dạng req_ hoặc card_" },
+                    { name: "userId", type: "TEXT", isPk: false, isFk: true, refTable: "users", refCol: "id", desc: "Liên kết tới users.id của người tạo yêu cầu nạp" },
+                    { name: "username", type: "TEXT", isPk: false, isFk: false, desc: "Tên hiển thị của người tạo yêu cầu" },
+                    { name: "amount", type: "INTEGER", isPk: false, isFk: false, desc: "Số tiền nạp (VND)" },
+                    { name: "status", type: "TEXT", isPk: false, isFk: false, def: "'pending'", desc: "Trạng thái phê duyệt: 'pending', 'approved', 'rejected'" },
+                    { name: "createdAt", type: "INTEGER", isPk: false, isFk: false, desc: "Thời gian tạo yêu cầu (timestamp)" }
+                ]
+            }
+        };
+
+        // Render Columns
+        function renderColumns() {
+            Object.keys(schema).forEach(tblKey => {
+                const tbl = schema[tblKey];
+                const listEl = document.getElementById(`list-${tblKey}`);
+                listEl.innerHTML = "";
+                
+                tbl.columns.forEach(col => {
+                    const li = document.createElement("li");
+                    li.className = "column-item";
+                    li.dataset.table = tblKey;
+                    li.dataset.column = col.name;
+
+                    let keyIconHtml = "";
+                    if (col.isPk) {
+                        keyIconHtml = `
+                            <span class="col-key-icon col-pk" title="Khóa chính (Primary Key)">
+                                <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0-6c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm5.17-1.17l-1.42 1.42L5.42 7.08A3.974 3.974 0 0 1 7 7c2.21 0 4 1.79 4 4v3.17l6.59-6.59L20 10l-2.41 2.41 1.59 1.59-1.41 1.41-1.59-1.59-2.01 2.01-1.41-1.41z"/></svg>
+                            </span>`;
+                    } else if (col.isFk) {
+                        keyIconHtml = `
+                            <span class="col-key-icon col-fk" title="Khóa ngoại (Foreign Key) -> ${col.refTable}.${col.refCol}">
+                                <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                            </span>`;
+                    } else {
+                        keyIconHtml = `<span class="col-key-icon"></span>`;
+                    }
+
+                    li.innerHTML = `
+                        <div class="col-left">
+                            ${keyIconHtml}
+                            <span style="font-weight: 500;">${col.name}</span>
+                        </div>
+                        <span class="col-type">${col.type}</span>
+                    `;
+
+                    li.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        selectColumn(tblKey, col.name);
+                    });
+
+                    listEl.appendChild(li);
+                });
+            });
+        }
+
+        // Sidebar Control
+        const sidebarPlaceholder = document.getElementById("details-placeholder");
+        const sidebarContent = document.getElementById("details-content");
+        const metaName = document.getElementById("meta-name");
+        const metaDesc = document.getElementById("meta-desc");
+        const columnsDetailsList = document.getElementById("columns-details-list");
+        const ddlCode = document.getElementById("ddl-code");
+        const sqlCode = document.getElementById("sql-code");
+
+        let selectedTableKey = null;
+
+        function selectTable(tblKey) {
+            selectedTableKey = tblKey;
+            
+            // Highlight Table Card
+            document.querySelectorAll(".table-card").forEach(card => card.classList.remove("selected"));
+            document.getElementById(`card-${tblKey}`).classList.add("selected");
+
+            // De-select columns from highlights
+            document.querySelectorAll(".column-item").forEach(item => item.classList.remove("highlighted"));
+
+            // Show details
+            sidebarPlaceholder.style.display = "none";
+            sidebarContent.style.display = "block";
+
+            const tbl = schema[tblKey];
+            metaName.textContent = tbl.name;
+            metaDesc.textContent = tbl.description;
+            ddlCode.textContent = tbl.ddl;
+            sqlCode.textContent = tbl.sampleSql;
+
+            // Render details list
+            columnsDetailsList.innerHTML = "";
+            tbl.columns.forEach(col => {
+                const div = document.createElement("div");
+                div.className = "col-detail-card";
+                
+                let badgesHtml = "";
+                if (col.isPk) badgesHtml += `<span class="badge" style="background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); color: #f59e0b;">PK</span> `;
+                if (col.isFk) badgesHtml += `<span class="badge" style="background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: #3b82f6;">FK → ${col.refTable}.${col.refCol}</span> `;
+                if (col.isUnique) badgesHtml += `<span class="badge" style="background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); color: #10b981;">UNIQUE</span> `;
+                if (col.def) badgesHtml += `<span class="badge" style="color: #9ca3af;">DEFAULT: ${col.def}</span>`;
+
+                div.innerHTML = `
+                    <div class="col-detail-header">
+                        <span class="col-detail-name">${col.name} <span style="font-weight:normal; color: var(--text-muted); font-size: 11px;">(${col.type})</span></span>
+                        <div>${badgesHtml}</div>
+                    </div>
+                    <div class="col-detail-desc">${col.desc}</div>
+                `;
+                columnsDetailsList.appendChild(div);
+            });
+
+            highlightRelationship(tblKey);
+        }
+
+        function selectColumn(tblKey, colName) {
+            // Select parent table first
+            selectTable(tblKey);
+
+            // Highlight column item
+            document.querySelectorAll(".column-item").forEach(item => {
+                if (item.dataset.table === tblKey && item.dataset.column === colName) {
+                    item.classList.add("highlighted");
+                    item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    item.classList.remove("highlighted");
+                }
+            });
+
+            // Focus in details list
+            const detailsList = columnsDetailsList.children;
+            const tbl = schema[tblKey];
+            const colIndex = tbl.columns.findIndex(c => c.name === colName);
+            if (colIndex !== -1 && detailsList[colIndex]) {
+                document.querySelectorAll(".col-detail-card").forEach(c => c.style.borderColor = "var(--border-color)");
+                detailsList[colIndex].style.borderColor = "var(--primary)";
+                detailsList[colIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            highlightRelationship(tblKey, colName);
+        }
+
+        // Draw SVG Relationships
+        const svgOverlay = document.getElementById("svg-overlay");
+        let showRelations = true;
+
+        function getCardConnectionPoints(fromCardEl, toCardEl) {
+            const fromRect = fromCardEl.getBoundingClientRect();
+            const toRect = toCardEl.getBoundingClientRect();
+            const canvasRect = document.getElementById("canvas").getBoundingClientRect();
+
+            const fromLeft = fromRect.left - canvasRect.left;
+            const fromTop = fromRect.top - canvasRect.top;
+            const toLeft = toRect.left - canvasRect.left;
+            const toTop = toRect.top - canvasRect.top;
+
+            let x1, y1, x2, y2;
+
+            // Determine relative positions to attach lines to nearest borders
+            if (fromLeft + fromRect.width < toLeft) {
+                // From Left to Right
+                x1 = fromLeft + fromRect.width;
+                y1 = fromTop + fromRect.height / 2;
+                x2 = toLeft;
+                y2 = toTop + toRect.height / 2;
+            } else if (toLeft + toRect.width < fromLeft) {
+                // From Right to Left
+                x1 = fromLeft;
+                y1 = fromTop + fromRect.height / 2;
+                x2 = toLeft + toRect.width;
+                y2 = toTop + toRect.height / 2;
+            } else {
+                // Top/Bottom relative positioning
+                x1 = fromLeft + fromRect.width / 2;
+                y1 = fromTop + fromRect.height;
+                x2 = toLeft + toRect.width / 2;
+                y2 = toTop;
+            }
+
+            return { x1, y1, x2, y2 };
+        }
+
+        function updateRelationships() {
+            // Clear existing lines
+            document.querySelectorAll(".rel-path-group").forEach(el => el.remove());
+
+            if (!showRelations) return;
+
+            const relations = [
+                { from: "accounts", to: "users", id: "rel-accounts-users", color: "#3b82f6" },
+                { from: "deposit_requests", to: "users", id: "rel-deposits-users", color: "#ec4899" }
+            ];
+
+            relations.forEach(rel => {
+                const fromCard = document.getElementById(`card-${rel.from}`);
+                const toCard = document.getElementById(`card-${rel.to}`);
+                
+                if (fromCard && toCard) {
+                    const pts = getCardConnectionPoints(fromCard, toCard);
+                    
+                    // Bezier Curve calculations
+                    const dx = Math.abs(pts.x2 - pts.x1) * 0.5;
+                    const dy = Math.abs(pts.y2 - pts.y1) * 0.5;
+                    
+                    let cx1 = pts.x1 + (pts.x2 > pts.x1 ? dx : -dx);
+                    let cy1 = pts.y1;
+                    let cx2 = pts.x2 + (pts.x2 > pts.x1 ? -dx : dx);
+                    let cy2 = pts.y2;
+
+                    const d = `M ${pts.x1} ${pts.y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${pts.x2} ${pts.y2}`;
+
+                    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    group.setAttribute("class", "rel-path-group");
+                    group.setAttribute("id", rel.id);
+
+                    // Background interactive path (makes it easier to click)
+                    const pathBg = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    pathBg.setAttribute("d", d);
+                    pathBg.setAttribute("class", "rel-line-bg");
+                    pathBg.addEventListener("mouseenter", () => hoverRelationship(rel.id, true));
+                    pathBg.addEventListener("mouseleave", () => hoverRelationship(rel.id, false));
+                    pathBg.addEventListener("click", () => {
+                        if (rel.from === "accounts") selectColumn("accounts", "ownerId");
+                        if (rel.from === "deposit_requests") selectColumn("deposit_requests", "userId");
+                    });
+
+                    // Visible path
+                    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    path.setAttribute("d", d);
+                    path.setAttribute("class", "rel-line");
+                    path.setAttribute("stroke", rel.color);
+                    path.setAttribute("marker-end", "url(#arrow)");
+
+                    group.appendChild(pathBg);
+                    group.appendChild(path);
+                    svgOverlay.appendChild(group);
+                }
+            });
+        }
+
+        function hoverRelationship(relId, hoverState) {
+            const group = document.getElementById(relId);
+            if (!group) return;
+            const path = group.querySelector(".rel-line");
+            if (hoverState) {
+                path.classList.add("active");
+                path.setAttribute("marker-end", "url(#arrow-selected)");
+            } else {
+                path.classList.remove("active");
+                path.setAttribute("marker-end", "url(#arrow)");
+            }
+        }
+
+        function highlightRelationship(tblKey, colName = null) {
+            // Reset all line styles
+            document.querySelectorAll(".rel-line").forEach(path => {
+                path.classList.remove("active");
+                path.setAttribute("marker-end", "url(#arrow)");
+            });
+
+            // Highlight based on current selection
+            if (tblKey === "accounts" && (colName === null || colName === "ownerId")) {
+                hoverRelationship("rel-accounts-users", true);
+            }
+            if (tblKey === "deposit_requests" && (colName === null || colName === "userId")) {
+                hoverRelationship("rel-deposits-users", true);
+            }
+        }
+
+        // Drag & Drop Functionality for Table Cards
+        let isDragging = false;
+        let activeCard = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        function makeDraggable(card) {
+            const header = card.querySelector(".card-header");
+            
+            header.addEventListener("mousedown", (e) => {
+                isDragging = true;
+                activeCard = card;
+                
+                const cardRect = card.getBoundingClientRect();
+                dragOffset.x = e.clientX - cardRect.left;
+                dragOffset.y = e.clientY - cardRect.top;
+
+                // Bring to front
+                document.querySelectorAll(".table-card").forEach(c => c.style.zIndex = 2);
+                card.style.zIndex = 3;
+
+                e.preventDefault();
+            });
+        }
+
+        document.addEventListener("mousemove", (e) => {
+            if (!isDragging || !activeCard) return;
+
+            const canvas = document.getElementById("canvas");
+            const canvasRect = canvas.getBoundingClientRect();
+
+            // Calculate new positions relative to canvas
+            let x = e.clientX - canvasRect.left - dragOffset.x;
+            let y = e.clientY - canvasRect.top - dragOffset.y;
+
+            // Restrict bounds
+            x = Math.max(10, Math.min(x, canvasRect.width - activeCard.offsetWidth - 10));
+            y = Math.max(10, Math.min(y, canvasRect.height - activeCard.offsetHeight - 10));
+
+            activeCard.style.left = `${x}px`;
+            activeCard.style.top = `${y}px`;
+
+            updateRelationships();
+        });
+
+        document.addEventListener("mouseup", () => {
+            isDragging = false;
+            activeCard = null;
+        });
+
+        // Initialize drag & drop
+        document.querySelectorAll(".table-card").forEach(card => {
+            makeDraggable(card);
+            card.addEventListener("click", (e) => {
+                const tblName = card.id.replace("card-", "");
+                selectTable(tblName);
+            });
+        });
+
+        // Setup Controls
+        document.getElementById("resetBtn").addEventListener("click", () => {
+            document.getElementById("card-users").style.top = "100px";
+            document.getElementById("card-users").style.left = "80px";
+            document.getElementById("card-accounts").style.top = "60px";
+            document.getElementById("card-accounts").style.left = "520px";
+            document.getElementById("card-deposit_requests").style.top = "400px";
+            document.getElementById("card-deposit_requests").style.left = "450px";
+            updateRelationships();
+        });
+
+        document.getElementById("toggleLines").addEventListener("click", () => {
+            showRelations = !showRelations;
+            updateRelationships();
+            const btn = document.getElementById("toggleLines");
+            if (showRelations) {
+                btn.style.background = "var(--primary)";
+                btn.style.borderColor = "transparent";
+            } else {
+                btn.style.background = "rgba(255, 255, 255, 0.05)";
+                btn.style.borderColor = "var(--border-color)";
+            }
+        });
+
+        // Copy Code Buttons
+        function setupCopyButton(btnId, targetCodeId) {
+            document.getElementById(btnId).addEventListener("click", () => {
+                const codeText = document.getElementById(targetCodeId).textContent;
+                navigator.clipboard.writeText(codeText).then(() => {
+                    const btn = document.getElementById(btnId);
+                    const originalText = btn.textContent;
+                    btn.textContent = "Đã sao chép!";
+                    btn.style.background = "var(--accent)";
+                    btn.style.color = "#ffffff";
+                    
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.style.background = "";
+                        btn.style.color = "";
+                    }, 1500);
+                });
+            });
+        }
+
+        setupCopyButton("copyDdlBtn", "ddl-code");
+        setupCopyButton("copySqlBtn", "sql-code");
+
+        // Init App
+        renderColumns();
+        setTimeout(updateRelationships, 200); // Wait for positions to render fully
+        window.addEventListener("resize", updateRelationships);
+
+    </script>
+</body>
+</html>

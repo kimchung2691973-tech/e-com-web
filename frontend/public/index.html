@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-COM Web - Trùm Bán Acc & Phần Mềm</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="/frontend/src/styles/main.css">
+    <link rel="stylesheet" href="/frontend/src/styles/glassmorphism.css">
+    
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+    <!-- Container chứa hạt 3D Background -->
+    <div id="webgl-bg-canvas"></div>
+
+    <!-- Component Containers -->
+    <div id="header-container"></div>
+    <div id="sidebar-container"></div>
+    <div id="auth-modal-container"></div>
+
+    <main id="app-main" style="padding-top: 100px; min-height: 100vh;" class="container">
+        <!-- Nội dung sẽ được render động bởi HomePage.js -->
+    </main>
+
+    <div id="footer-container"></div>
+    <div id="music-player-container"></div>
+
+    <!-- Khởi chạy ứng dụng và Three.js -->
+    <script type="module">
+        import { init3DBackground } from '/frontend/src/components/WebGLBackground.js';
+        import { Header } from '/frontend/src/components/Header.js';
+        import { Sidebar } from '/frontend/src/components/Sidebar.js';
+        import { Footer } from '/frontend/src/components/Footer.js';
+        import { MusicPlayer } from '/frontend/src/components/MusicPlayer.js';
+        import { HomePage } from '/frontend/src/pages/home.js';
+        import { LoginPage } from '/frontend/src/pages/login.js';
+        import { RegisterPage } from '/frontend/src/pages/register.js';
+        import { CatalogPage } from '/frontend/src/pages/catalog.js';
+        import { DetailPage } from '/frontend/src/pages/detail.js';
+        import { DepositPage } from '/frontend/src/pages/deposit.js';
+        import { ProfilePage } from '/frontend/src/pages/profile.js';
+        import { AdminPage } from '/frontend/src/pages/admin.js';
+        import { OAuthCallbackPage } from '/frontend/src/pages/oauth-callback.js';
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            // Khởi chạy nền 3D tổng
+            init3DBackground('webgl-bg-canvas');
+            
+            // Khởi chạy Layout Components
+            const header = new Header('header-container');
+            const sidebar = new Sidebar();
+            const footer = new Footer('footer-container');
+            const musicPlayer = new MusicPlayer('music-player-container');
+
+            // Khởi chạy Page Content dựa trên Router
+            const appMain = document.getElementById('app-main');
+            
+            const router = () => {
+                // Scroll to top on every route change
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                
+                // Trigger page transition animation
+                appMain.classList.remove('page-transition');
+                void appMain.offsetWidth; // trigger reflow
+                appMain.classList.add('page-transition');
+
+                // Clear content
+                appMain.innerHTML = '';
+                // Ẩn 3D background nếu không phải home
+                const canvasBg = document.getElementById('webgl-bg-canvas');
+                
+                const hash = window.location.hash || '';
+                if (hash === '' || hash === '#/' || hash === '#') {
+                    canvasBg.style.display = 'block';
+                    const homePage = new HomePage('app-main');
+                    homePage.render();
+                } else if (hash.includes('/login')) {
+                    canvasBg.style.display = 'none';
+                    const loginPage = new LoginPage('app-main');
+                    loginPage.render();
+                } else if (hash.includes('/register')) {
+                    canvasBg.style.display = 'none';
+                    const registerPage = new RegisterPage('app-main');
+                    registerPage.render();
+                } else if (hash.includes('/catalog')) {
+                    canvasBg.style.display = 'none';
+                    const catalogPage = new CatalogPage('app-main');
+                    catalogPage.render();
+                } else if (hash.includes('/deposit')) {
+                    canvasBg.style.display = 'none';
+                    const depositPage = new DepositPage('app-main');
+                    depositPage.render();
+                } else if (hash.includes('/profile')) {
+                    canvasBg.style.display = 'none';
+                    const profilePage = new ProfilePage('app-main');
+                    profilePage.render();
+                } else if (hash.includes('/admin')) {
+                    canvasBg.style.display = 'none';
+                    const adminPage = new AdminPage('app-main');
+                    adminPage.render();
+                } else if (hash.includes('/detail/')) {
+                    canvasBg.style.display = 'none';
+                    const id = hash.split('/detail/')[1];
+                    const detailPage = new DetailPage('app-main', id);
+                    detailPage.render();
+                } else if (hash.includes('/oauth-callback')) {
+                    canvasBg.style.display = 'none';
+                    const oauthPage = new OAuthCallbackPage('app-main');
+                    oauthPage.render();
+                } else {
+                    canvasBg.style.display = 'none';
+                    appMain.innerHTML = `<div style="text-align: center; color: white; padding-top: 50px;">
+                        <h2>404 - Route Error</h2>
+                        <p>Không tìm thấy trang cho hash: ${hash}</p>
+                        <a href="#/" class="btn btn-primary">Về Trang Chủ</a>
+                    </div>`;
+                }
+            };
+
+            window.addEventListener('hashchange', router);
+            router(); // Call once on load
+            
+            // Xử lý sự kiện giả lập click card từ Home/Catalog để đổi route
+            window.alert = function(msg) {
+                if (msg.startsWith('Routing to detail:')) {
+                    const id = msg.split(':')[1].trim();
+                    window.location.hash = '#/detail/' + id;
+                } else {
+                    console.log('ALERT:', msg);
+                    const modal = document.createElement('div');
+                    modal.style.cssText = "position:fixed; top:20px; right:20px; background:var(--bg-card); border:1px solid var(--accent-cta); padding:16px; border-radius:12px; z-index:9999; color:white;";
+                    modal.innerText = msg;
+                    document.body.appendChild(modal);
+                    setTimeout(() => modal.remove(), 3000);
+                }
+            };
+        });
+    </script>
+</body>
+</html>
